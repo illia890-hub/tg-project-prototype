@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>Data Miner</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000;
+            color: #0f0;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(180deg, #001a00 0%, #000 100%);
+            border-bottom: 2px solid #0f0;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            text-shadow: 0 0 10px #0f0, 0 0 20px #0f0;
+            margin-bottom: 10px;
+        }
+
+        .score {
+            font-size: 32px;
+            font-weight: bold;
+            text-shadow: 0 0 15px #0f0;
+        }
+
+        .main-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mine-button {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #003300 0%, #001100 100%);
+            border: 4px solid #0f0;
+            color: #0f0;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.1s;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.5), inset 0 0 20px rgba(0, 255, 0, 0.2);
+            text-shadow: 0 0 10px #0f0;
+        }
+
+        .mine-button:active {
+            transform: scale(0.95);
+            box-shadow: 0 0 50px rgba(0, 255, 0, 0.8), inset 0 0 30px rgba(0, 255, 0, 0.4);
+        }
+
+        .floating-number {
+            position: absolute;
+            font-size: 24px;
+            font-weight: bold;
+            color: #0f0;
+            text-shadow: 0 0 10px #0f0;
+            pointer-events: none;
+            animation: float-up 1s ease-out forwards;
+        }
+
+        @keyframes float-up {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px) scale(1.5);
+            }
+        }
+
+        .shop {
+            background: #001a00;
+            border-top: 2px solid #0f0;
+            padding: 15px;
+            box-shadow: 0 -5px 20px rgba(0, 255, 0, 0.2);
+        }
+
+        .shop h2 {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 20px;
+            text-shadow: 0 0 10px #0f0;
+        }
+
+        .upgrades {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .upgrade {
+            flex: 1;
+            min-width: 150px;
+            background: #002200;
+            border: 2px solid #0f0;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+        }
+
+        .upgrade:hover {
+            background: #003300;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+        }
+
+        .upgrade:active {
+            transform: scale(0.98);
+        }
+
+        .upgrade.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .upgrade-name {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .upgrade-info {
+            font-size: 12px;
+            margin-bottom: 5px;
+            color: #0c0;
+        }
+
+        .upgrade-cost {
+            font-size: 14px;
+            color: #0f0;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            padding: 10px;
+            background: #000;
+            border-top: 1px solid #0f0;
+            font-size: 12px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-label {
+            color: #0c0;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #0f0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚡ DATA MINER ⚡</h1>
+            <div class="score"><span id="score">0</span> DataBytes</div>
+        </div>
+
+        <div class="main-area" id="mainArea">
+            <button class="mine-button" id="mineButton">
+                МАЙНИТЬ<br>ДАННЫЕ
+            </button>
+        </div>
+
+        <div class="shop">
+            <h2>▼ МАГАЗИН АПГРЕЙДОВ ▼</h2>
+            <div class="upgrades">
+                <div class="upgrade" id="upgrade1">
+                    <div class="upgrade-name">🐍 Учить Python</div>
+                    <div class="upgrade-info">+1 к клику</div>
+                    <div class="upgrade-cost">Цена: <span id="cost1">100</span> DB</div>
+                    <div class="upgrade-info">Куплено: <span id="owned1">0</span></div>
+                </div>
+                <div class="upgrade" id="upgrade2">
+                    <div class="upgrade-name">💻 Купить GPU</div>
+                    <div class="upgrade-info">+5 DB/сек</div>
+                    <div class="upgrade-cost">Цена: <span id="cost2">500</span> DB</div>
+                    <div class="upgrade-info">Куплено: <span id="owned2">0</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-label">Клик:</div>
+                <div class="stat-value" id="clickPower">1</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Авто/сек:</div>
+                <div class="stat-value" id="autoRate">0</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация Telegram Web App
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+
+        // Игровые данные
+        let gameData = {
+            dataBytes: 0,
+            clickPower: 1,
+            autoRate: 0,
+            upgrades: {
+                python: { owned: 0, baseCost: 100, costMultiplier: 1.15 },
+                gpu: { owned: 0, baseCost: 500, costMultiplier: 1.2 }
+            }
+        };
+
+        // Загрузка сохраненных данных
+        function loadGame() {
+            const saved = localStorage.getItem('dataMinerSave');
+            if (saved) {
+                gameData = JSON.parse(saved);
+            }
+            updateUI();
+        }
+
+        // Сохранение игры
+        function saveGame() {
+            localStorage.setItem('dataMinerSave', JSON.stringify(gameData));
+        }
+
+        // Обновление интерфейса
+        function updateUI() {
+            document.getElementById('score').textContent = Math.floor(gameData.dataBytes);
+            document.getElementById('clickPower').textContent = gameData.clickPower;
+            document.getElementById('autoRate').textContent = gameData.autoRate;
+
+            // Python upgrade
+            const pythonCost = Math.floor(gameData.upgrades.python.baseCost * Math.pow(gameData.upgrades.python.costMultiplier, gameData.upgrades.python.owned));
+            document.getElementById('cost1').textContent = pythonCost;
+            document.getElementById('owned1').textContent = gameData.upgrades.python.owned;
+            document.getElementById('upgrade1').classList.toggle('disabled', gameData.dataBytes < pythonCost);
+
+            // GPU upgrade
+            const gpuCost = Math.floor(gameData.upgrades.gpu.baseCost * Math.pow(gameData.upgrades.gpu.costMultiplier, gameData.upgrades.gpu.owned));
+            document.getElementById('cost2').textContent = gpuCost;
+            document.getElementById('owned2').textContent = gameData.upgrades.gpu.owned;
+            document.getElementById('upgrade2').classList.toggle('disabled', gameData.dataBytes < gpuCost);
+        }
+
+        // Создание анимации вылетающих цифр
+        function createFloatingNumber(x, y, value) {
+            const num = document.createElement('div');
+            num.className = 'floating-number';
+            num.textContent = `+${value}`;
+            num.style.left = x + 'px';
+            num.style.top = y + 'px';
+            document.getElementById('mainArea').appendChild(num);
+
+            setTimeout(() => num.remove(), 1000);
+        }
+
+        // Клик по кнопке майнинга
+        document.getElementById('mineButton').addEventListener('click', (e) => {
+            gameData.dataBytes += gameData.clickPower;
+            
+            const rect = e.target.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            createFloatingNumber(e.clientX - 20, e.clientY - 20, gameData.clickPower);
+            
+            updateUI();
+            saveGame();
+        });
+
+        // Покупка Python
+        document.getElementById('upgrade1').addEventListener('click', () => {
+            const cost = Math.floor(gameData.upgrades.python.baseCost * Math.pow(gameData.upgrades.python.costMultiplier, gameData.upgrades.python.owned));
+            
+            if (gameData.dataBytes >= cost) {
+                gameData.dataBytes -= cost;
+                gameData.upgrades.python.owned++;
+                gameData.clickPower++;
+                updateUI();
+                saveGame();
+            }
+        });
+
+        // Покупка GPU
+        document.getElementById('upgrade2').addEventListener('click', () => {
+            const cost = Math.floor(gameData.upgrades.gpu.baseCost * Math.pow(gameData.upgrades.gpu.costMultiplier, gameData.upgrades.gpu.owned));
+            
+            if (gameData.dataBytes >= cost) {
+                gameData.dataBytes -= cost;
+                gameData.upgrades.gpu.owned++;
+                gameData.autoRate += 5;
+                updateUI();
+                saveGame();
+            }
+        });
+
+        // Авто-майнинг
+        setInterval(() => {
+            if (gameData.autoRate > 0) {
+                gameData.dataBytes += gameData.autoRate / 10;
+                updateUI();
+            }
+        }, 100);
+
+        // Автосохранение каждые 5 секунд
+        setInterval(saveGame, 5000);
+
+        // Загрузка игры при старте
+        loadGame();
+    </script>
+</body>
+</html>
